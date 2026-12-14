@@ -12,14 +12,43 @@ const DATA_DIR = path.dirname(DATA_FILE);
 /* -------------------------------------------------------------------------- */
 
 const REMOTE_KEY = process.env.DATA_KEY || 'employees-data';
-const UPSTASH_URL =
-  process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, '') ||
-  process.env.KV_REST_API_URL?.replace(/\/$/, '') ||
-  '';
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 
-/** يُستعمل التخزين السحابي إن توفّرت متغيرات Upstash/Vercel KV. */
+/** أول قيمة غير فارغة من قائمة متغيرات (تختلف الأسماء بين Upstash و Vercel KV). */
+function firstEnv(names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value && value.trim()) return value.trim().replace(/\/+$/, '');
+  }
+  return '';
+}
+
+// الأسماء التي تستخدمها Upstash Marketplace و Vercel KV و Vercel Storage.
+const UPSTASH_URL = firstEnv([
+  'UPSTASH_REDIS_REST_URL',
+  'KV_REST_API_URL',
+  'REDIS_REST_API_URL',
+  'STORAGE_REST_API_URL',
+  'STORAGE_URL',
+]);
+
+const UPSTASH_TOKEN = firstEnv([
+  'UPSTASH_REDIS_REST_TOKEN',
+  'KV_REST_API_TOKEN',
+  'REDIS_REST_API_TOKEN',
+  'STORAGE_REST_API_TOKEN',
+  'STORAGE_TOKEN',
+]);
+
+/** يُستعمل التخزين السحابي إن توفّر أي زوج من متغيرات Upstash/Vercel KV. */
 export const isRemoteStorage = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+
+/** أسماء المتغيرات المكتشفة — تُستخدم في صفحة التشخيص. */
+export const remoteStorageInfo = {
+  enabled: isRemoteStorage,
+  url: UPSTASH_URL,
+  token: UPSTASH_TOKEN,
+  key: REMOTE_KEY,
+};
 
 export class TokenConflictError extends Error {
   constructor(token: string) {
